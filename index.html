@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kenikmatan Hidup - Amalan Bahasa Melayu (Peralihan)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+        h1, h2, h3, .game-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        }
+        .btn-3d {
+            transition: all 0.1s;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+        }
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        /* Custom Scrollbar for modal if needed */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center p-2 sm:p-4">
+
+    <!-- ================= SKRIN 1: PENDAFTARAN MURID ================= -->
+    <div id="start-screen" class="relative bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border-4 border-yellow-400 text-center z-20">
+        <!-- Butang Tetapan URL Google Sheet untuk Cikgu -->
+        <button id="open-settings-btn" title="Tetapan Google Sheets (Cikgu)" class="absolute top-4 right-4 bg-slate-100 hover:bg-slate-200 text-slate-600 p-2 rounded-full text-sm transition cursor-pointer shadow-sm">
+            ⚙️
+        </button>
+
+        <div class="inline-block bg-emerald-100 text-emerald-800 font-bold px-4 py-1 rounded-full text-xs sm:text-sm mb-2 border border-emerald-300">
+            SUBJEK: AMALAN BAHASA MELAYU (PERALIHAN)
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-bold text-amber-500 drop-shadow-sm mb-1 floating">
+            🌟 KENIKMATAN HIDUP 🌟
+        </h1>
+        <p class="text-slate-600 text-sm mb-6">Kumpul syiling ilmu, jawab kuiz di kotak misteri, dan capai bendera kejayaan!</p>
+
+        <div class="space-y-4 text-left">
+            <div>
+                <label for="student-name" class="block text-slate-700 font-bold mb-1 text-sm">Nama Penuh Murid:</label>
+                <input type="text" id="student-name" placeholder="Contoh: Ahmad bin Ali" 
+                    class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-blue-500 focus:outline-none font-semibold text-slate-800 bg-slate-50">
+            </div>
+            <div>
+                <label for="student-class" class="block text-slate-700 font-bold mb-1 text-sm">Tingkatan / Kelas:</label>
+                <input type="text" id="student-class" placeholder="Contoh: Peralihan Mawar" value="Peralihan "
+                    class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-blue-500 focus:outline-none font-semibold text-slate-800 bg-slate-50">
+            </div>
+            <p id="error-msg" class="text-red-500 text-xs font-bold hidden">⚠️ Sila isi nama dan kelas anda terlebih dahulu!</p>
+        </div>
+
+        <button id="start-btn" class="mt-6 w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-bold text-xl py-3.5 rounded-2xl btn-3d cursor-pointer">
+            MULA BERMAIN 🚀
+        </button>
+
+        <button id="view-lb-btn" class="mt-3 w-full bg-amber-100 hover:bg-amber-200 text-amber-800 border-2 border-amber-300 font-bold text-sm py-2.5 rounded-2xl transition cursor-pointer">
+            🏆 LIHAT PAPAN PENDAHULU (LEADERBOARD)
+        </button>
+
+        <div class="mt-5 pt-4 border-t border-slate-200 text-xs text-slate-500 flex justify-around">
+            <span>⬅️ ➡️ Gerak</span>
+            <span>⬆️ / Space: Lompat</span>
+            <span>❓ Kotak Kuiz</span>
+        </div>
+    </div>
+
+    <!-- ================= MODAL TETAPAN URL GOOGLE SHEET (CIKGU) ================= -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl p-6 max-w-md w-full border-4 border-blue-400 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg sm:text-xl font-bold text-blue-700">⚙️ Tetapan Google Sheets</h3>
+                <button id="close-settings-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold w-8 h-8 rounded-full flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+            <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+                Tampal <strong>Web app URL</strong> yang disalin daripada Google Apps Script di bawah supaya markah murid dihantar terus ke Google Sheets anda:
+            </p>
+            <input type="text" id="script-url-input" placeholder="https://script.google.com/macros/s/..." 
+                class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-blue-500 focus:outline-none text-xs font-mono text-slate-800 bg-slate-50 mb-2">
+            <p id="settings-feedback" class="text-xs font-bold text-emerald-600 hidden mb-3">✅ URL berjaya disimpan!</p>
+            <div class="flex space-x-2 mt-2">
+                <button id="save-settings-btn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-2.5 rounded-xl cursor-pointer">
+                    💾 Simpan URL
+                </button>
+                <button id="reset-settings-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs px-3 py-2.5 rounded-xl cursor-pointer">
+                    Set Semula
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL PAPAN PENDAHULU (LEADERBOARD) ================= -->
+    <div id="leaderboard-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-40">
+        <div class="bg-white rounded-3xl p-6 max-w-md w-full border-4 border-amber-400 shadow-2xl flex flex-col max-h-[85vh]">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xl sm:text-2xl font-bold text-amber-600">🏆 PAPAN PENDAHULU</h3>
+                <button id="close-lb-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold w-8 h-8 rounded-full flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">Senarai 10 murid terbaik kelas Peralihan (Disimpan dalam Google Sheets)</p>
+            
+            <div id="lb-status" class="text-center py-6 text-sm font-bold text-slate-500">
+                ⏳ Memuatkan rekod markah...
+            </div>
+
+            <div id="lb-list-container" class="hidden overflow-y-auto flex-1 pr-1 space-y-2">
+                <!-- Senarai markah dijana melalui JS -->
+            </div>
+
+            <button id="refresh-lb-btn" class="mt-4 w-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-xs py-2.5 rounded-xl cursor-pointer">
+                🔄 Segar Semula Rekod
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= SKRIN 2: PAPARAN PERMAINAN ================= -->
+    <div id="game-wrapper" class="hidden flex-col w-full max-w-5xl h-full max-h-[700px] justify-between">
+        
+        <!-- Bar Status Atas (HUD) -->
+        <div class="bg-white/90 backdrop-blur-sm rounded-2xl px-4 py-2 mb-2 flex flex-wrap justify-between items-center shadow-md border-2 border-white">
+            <div class="flex items-center space-x-2">
+                <span class="bg-blue-100 text-blue-800 font-bold px-3 py-1 rounded-xl text-xs sm:text-sm truncate max-w-[150px] sm:max-w-[220px]" id="hud-name">Murid</span>
+                <span class="bg-purple-100 text-purple-800 font-bold px-2.5 py-1 rounded-xl text-xs hidden sm:inline-block" id="hud-class">Peralihan</span>
+            </div>
+
+            <div class="flex items-center space-x-3 sm:space-x-5 font-bold text-sm sm:text-base">
+                <div class="flex items-center text-red-500" id="hud-lives">❤️❤️❤️</div>
+                <div class="flex items-center text-amber-600 bg-amber-100 px-3 py-1 rounded-xl">
+                    🪙 <span id="hud-score" class="ml-1">0</span>
+                </div>
+                <div class="flex items-center text-emerald-700 bg-emerald-100 px-3 py-1 rounded-xl">
+                    ❓ <span id="hud-quiz" class="ml-1">0/5</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kanvas Permainan -->
+        <div id="canvas-container" class="relative flex-1 w-full overflow-hidden rounded-2xl border-4 border-white shadow-xl bg-sky-300">
+            <canvas id="gameCanvas"></canvas>
+            
+            <!-- Notifikasi Terapung (Mesej Ringkas) -->
+            <div id="toast-msg" class="hidden absolute top-4 left-1/2 transform -translate-x-1/2 bg-slate-900/85 text-white px-5 py-2 rounded-full font-bold text-sm shadow-lg transition-opacity duration-300 pointer-events-none">
+                Syabas! +10 Markah
+            </div>
+        </div>
+
+        <!-- Butang Kawalan Sentuh (Mobile / Tablet / Klik Tetikus) -->
+        <div class="mt-2 flex justify-between items-center px-2 py-1 select-none">
+            <div class="flex space-x-3">
+                <button id="btn-left" class="bg-white/90 active:bg-amber-300 text-slate-800 font-bold text-2xl w-14 h-14 sm:w-16 sm:h-16 rounded-2xl btn-3d flex items-center justify-center border-2 border-slate-200">
+                    ⬅️
+                </button>
+                <button id="btn-right" class="bg-white/90 active:bg-amber-300 text-slate-800 font-bold text-2xl w-14 h-14 sm:w-16 sm:h-16 rounded-2xl btn-3d flex items-center justify-center border-2 border-slate-200">
+                    ➡️
+                </button>
+            </div>
+            <div class="text-white/90 text-xs font-bold hidden md:block bg-black/20 px-4 py-2 rounded-full">
+                Tema: Menghargai Kesihatan, Keluarga, Alam Sekitar & Makanan Berkhasiat
+            </div>
+            <button id="btn-jump" class="bg-amber-400 active:bg-amber-500 text-slate-900 font-bold text-lg sm:text-xl px-6 h-14 sm:h-16 rounded-2xl btn-3d flex items-center justify-center border-2 border-amber-200">
+                LOMPAT ⬆️
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL SOALAN KUIZ (KOTAK MISTERI) ================= -->
+    <div id="quiz-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+        <div class="bg-white rounded-3xl p-6 max-w-lg w-full border-4 border-amber-400 shadow-2xl transform transition-all">
+            <div class="flex items-center justify-between mb-3">
+                <span class="bg-amber-100 text-amber-800 font-extrabold px-3 py-1 rounded-full text-xs">
+                    💡 CABARAN ILMU: KENIKMATAN HIDUP
+                </span>
+                <span class="text-xs font-bold text-slate-400">+20 Markah</span>
+            </div>
+            <h3 id="quiz-question" class="text-lg sm:text-xl font-bold text-slate-800 mb-4 leading-snug">
+                Soalan akan dipaparkan di sini...
+            </h3>
+            <div id="quiz-options" class="space-y-2.5">
+                <!-- Pilihan jawapan dijana melalui JS -->
+            </div>
+            <div id="quiz-feedback" class="hidden mt-4 p-3 rounded-xl font-bold text-sm text-center"></div>
+        </div>
+    </div>
+
+    <!-- ================= SKRIN 3: PAPARAN SKOR AKHIR ================= -->
+    <div id="end-screen" class="hidden bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border-4 border-emerald-400 text-center z-20">
+        <div id="end-badge" class="text-5xl mb-2">🏆</div>
+        <h2 id="end-title" class="text-2xl sm:text-3xl font-bold text-emerald-600 mb-1">TAHNIAH, TAMAT!</h2>
+        <p id="end-subtitle" class="text-slate-500 text-sm mb-4">Anda telah menghayati erti kenikmatan hidup.</p>
+
+        <!-- Kad Rekod Murid -->
+        <div class="bg-gradient-to-br from-slate-50 to-blue-50 rounded-2xl p-4 border-2 border-blue-200 mb-5 text-left space-y-2">
+            <div class="flex justify-between border-b border-slate-200 pb-1.5">
+                <span class="text-slate-500 text-xs font-bold uppercase">Nama Murid:</span>
+                <span id="final-name" class="text-slate-800 font-extrabold text-sm">Ahmad</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-200 pb-1.5">
+                <span class="text-slate-500 text-xs font-bold uppercase">Tingkatan:</span>
+                <span id="final-class" class="text-slate-800 font-extrabold text-sm">Peralihan</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-200 pb-1.5">
+                <span class="text-slate-500 text-xs font-bold uppercase">Kuiz Betul:</span>
+                <span id="final-quiz" class="text-emerald-600 font-extrabold text-sm">5 / 5</span>
+            </div>
+            <div class="flex justify-between items-center pt-1">
+                <span class="text-slate-600 text-sm font-extrabold uppercase">Skor Keseluruhan:</span>
+                <span id="final-score" class="text-2xl font-black text-amber-500">150</span>
+            </div>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-5 text-xs text-amber-800 font-semibold italic">
+            "Kesihatan yang baik, keluarga bahagia dan alam sekitar yang bersih adalah nikmat hidup yang paling berharga."
+        </div>
+
+        <p id="save-status" class="text-xs font-bold text-blue-600 mb-3">⏳ Menyimpan skor ke Papan Pendahulu...</p>
+
+        <div class="space-y-2.5">
+            <button id="end-lb-btn" class="w-full bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-base py-3 rounded-2xl btn-3d cursor-pointer">
+                🏆 LIHAT PAPAN PENDAHULU
+            </button>
+            <button id="restart-btn" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold text-base py-3 rounded-2xl btn-3d cursor-pointer">
+                MAIN SEMULA 🔄
+            </button>
+        </div>
+    </div>
+
+<script>
+/**
+ * =========================================================================
+ * TETAPAN GOOGLE SHEETS WEB APP URL
+ * Boleh ditetapkan melalui ikon ⚙️ di skrin utama ATAU tampal terus di bawah:
+ * =========================================================================
+ */
+const DEFAULT_SCRIPT_URL = "MASUKKAN_URL_WEB_APP_GOOGLE_SCRIPT_ANDA_DI_SINI";
+let GOOGLE_SCRIPT_URL = localStorage.getItem('abm_kh_script_url') || DEFAULT_SCRIPT_URL;
+
+/**
+ * SISTEM AUDIO (TONE.JS) - Kesan bunyi sintetik tanpa pautan luar
+ */
+let audioReady = false;
+function initAudio() {
+    if (!audioReady && typeof Tone !== 'undefined') {
+        Tone.start();
+        audioReady = true;
+    }
+}
+
+function playSound(type) {
+    if (!audioReady) return;
+    try {
+        const synth = new Tone.Synth().toDestination();
+        const now = Tone.now();
+        if (type === 'jump') {
+            synth.triggerAttackRelease("C4", "16n", now);
+            synth.triggerAttackRelease("G4", "16n", now + 0.06);
+        } else if (type === 'coin') {
+            synth.triggerAttackRelease("B5", "16n", now);
+            synth.triggerAttackRelease("E6", "8n", now + 0.07);
+        } else if (type === 'quiz') {
+            synth.triggerAttackRelease("E5", "16n", now);
+            synth.triggerAttackRelease("G5", "16n", now + 0.08);
+            synth.triggerAttackRelease("C6", "8n", now + 0.16);
+        } else if (type === 'hurt') {
+            synth.triggerAttackRelease("G3", "16n", now);
+            synth.triggerAttackRelease("C3", "8n", now + 0.1);
+        } else if (type === 'win') {
+            synth.triggerAttackRelease("C5", "8n", now);
+            synth.triggerAttackRelease("E5", "8n", now + 0.12);
+            synth.triggerAttackRelease("G5", "8n", now + 0.24);
+            synth.triggerAttackRelease("C6", "4n", now + 0.36);
+        }
+    } catch (e) { /* Abaikan ralat audio jika pelayar menyekat */ }
+}
+
+/**
+ * BANK SOALAN: AMALAN BAHASA MELAYU (PERALIHAN)
+ * Tajuk: Kenikmatan Hidup (Kesihatan, Pemakanan, Alam Sekitar, Riadah & Keluarga)
+ */
+const quizBank = [
+    {
+        q: "Apakah maksud 'kenikmatan hidup' yang paling tepat bagi seorang murid?",
+        options: [
+            "Menikmati kesihatan yang baik, keluarga bahagia dan ilmu pengetahuan",
+            "Menghabiskan masa bermain permainan video sepanjang malam",
+            "Makan makanan segera setiap hari tanpa bersenam"
+        ],
+        answer: 0
+    },
+    {
+        q: "Pilih ayat yang betul penggunaan kata adjektif tentang pemakanan berkhasiat.",
+        options: [
+            "Buah-buahan tempatan sangat segar dan kaya dengan vitamin.",
+            "Sayur-sayuran hijau itu sangat bising apabila dimakan.",
+            "Air kosong sangat masin untuk kesihatan tubuh badan."
+        ],
+        answer: 0
+    },
+    {
+        q: "Aktiviti riadah bersama keluarga di taman pada hujung minggu dapat _______ hubungan kekeluargaan.",
+        options: [
+            "merenggangkan",
+            "mengeratkan",
+            "melupakan"
+        ],
+        answer: 1
+    },
+    {
+        q: "Mengapakah kita perlu menjaga kebersihan alam sekitar untuk menikmati hidup yang selesa?",
+        options: [
+            "Supaya udara segar, bebas penyakit dan pemandangan indah",
+            "Supaya sungai dipenuhi sampah sarap dan plastik",
+            "Supaya haiwan liar pupus dengan cepat"
+        ],
+        answer: 0
+    },
+    {
+        q: "Antara berikut, yang manakah merupakan amalan gaya hidup sihat?",
+        options: [
+            "Tidur lewat setiap malam dan tidak bersarapan",
+            "Bersenam sekurang-kurangnya tiga kali seminggu",
+            "Minum minuman berkarbonat secara berlebihan"
+        ],
+        answer: 1
+    }
+];
+
+/**
+ * PEMBOLEHUBAH GLOBAL & KEADAAN PERMAINAN
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let studentName = "";
+let studentClass = "";
+let score = 0;
+let lives = 3;
+let quizzesAnswered = 0;
+let gameState = "START"; // START, PLAYING, QUIZ, GAMEOVER, WIN
+let animationFrameId;
+let cameraX = 0;
+
+// Kawalan Input
+const keys = { left: false, right: false, up: false };
+
+// Fizik Dunia (Resolusi Logik Tetap untuk konsistensi semua skrin)
+const WORLD_HEIGHT = 500;
+const WORLD_WIDTH = 3400;
+const GRAVITY = 0.65;
+
+// Objek Pemain
+const player = {
+    x: 80,
+    y: 300,
+    w: 36,
+    h: 46,
+    vx: 0,
+    vy: 0,
+    speed: 5.2,
+    jumpPower: -13.5,
+    grounded: false,
+    facingRight: true,
+    invincible: 0
+};
+
+// Struktur Tahap (Platform, Kotak Misteri, Syiling, Halangan, Bendera Tamat)
+let platforms = [];
+let mysteryBoxes = [];
+let coins = [];
+let enemies = [];
+let clouds = [];
+let goalFlag = { x: 3220, y: 200, w: 20, h: 240 };
+
+function initLevel() {
+    score = 0;
+    lives = 3;
+    quizzesAnswered = 0;
+    cameraX = 0;
+    player.x = 80;
+    player.y = 300;
+    player.vx = 0;
+    player.vy = 0;
+    player.invincible = 0;
+
+    // Platform (Tanah & Pelantar Terapung)
+    platforms = [
+        // Tanah utama dengan beberapa jurang kecil
+        { x: 0, y: 440, w: 850, h: 60, type: 'ground' },
+        { x: 950, y: 440, w: 900, h: 60, type: 'ground' },
+        { x: 1960, y: 440, w: 1440, h: 60, type: 'ground' },
+
+        // Pelantar terapung
+        { x: 260, y: 330, w: 140, h: 24, type: 'brick' },
+        { x: 520, y: 270, w: 160, h: 24, type: 'brick' },
+        { x: 830, y: 350, w: 120, h: 24, type: 'brick' },
+        { x: 1120, y: 320, w: 180, h: 24, type: 'brick' },
+        { x: 1450, y: 250, w: 160, h: 24, type: 'brick' },
+        { x: 1830, y: 340, w: 140, h: 24, type: 'brick' },
+        { x: 2150, y: 310, w: 180, h: 24, type: 'brick' },
+        { x: 2500, y: 260, w: 180, h: 24, type: 'brick' },
+        { x: 2850, y: 320, w: 150, h: 24, type: 'brick' }
+    ];
+
+    // 5 Kotak Misteri (Setiap satu mengandungi soalan kuiz)
+    mysteryBoxes = [
+        { x: 310, y: 210, w: 40, h: 40, used: false, quizIndex: 0 },
+        { x: 580, y: 150, w: 40, h: 40, used: false, quizIndex: 1 },
+        { x: 1190, y: 200, w: 40, h: 40, used: false, quizIndex: 2 },
+        { x: 2220, y: 190, w: 40, h: 40, used: false, quizIndex: 3 },
+        { x: 2905, y: 200, w: 40, h: 40, used: false, quizIndex: 4 }
+    ];
+
+    // Syiling Ilmu (+10 markah setiap satu)
+    coins = [
+        { x: 200, y: 390, collected: false },
+        { x: 430, y: 390, collected: false },
+        { x: 550, y: 230, collected: false },
+        { x: 630, y: 230, collected: false },
+        { x: 875, y: 300, collected: false },
+        { x: 1050, y: 390, collected: false },
+        { x: 1480, y: 210, collected: false },
+        { x: 1540, y: 210, collected: false },
+        { x: 1885, y: 290, collected: false },
+        { x: 2050, y: 390, collected: false },
+        { x: 2530, y: 220, collected: false },
+        { x: 2610, y: 220, collected: false },
+        { x: 2750, y: 390, collected: false },
+        { x: 3080, y: 390, collected: false }
+    ];
+
+    // Halangan (Tabiat Buruk: Sampah / Makanan Tidak Sihat yang bergerak)
+    enemies = [
+        { x: 480, y: 404, w: 36, h: 36, minX: 400, maxX: 780, vx: 2, label: "🍔" },
+        { x: 1300, y: 404, w: 36, h: 36, minX: 1050, maxX: 1750, vx: 2.5, label: "🗑️" },
+        { x: 2350, y: 404, w: 36, h: 36, minX: 2050, maxX: 2750, vx: 2.8, label: "🥤" },
+        { x: 2520, y: 224, w: 34, h: 34, minX: 2505, maxX: 2645, vx: 1.5, label: "🚬" }
+    ];
+
+    // Awan Hiasan
+    clouds = [
+        { x: 120, y: 60, s: 1 },
+        { x: 480, y: 90, s: 0.8 },
+        { x: 920, y: 50, s: 1.2 },
+        { x: 1420, y: 80, s: 0.9 },
+        { x: 1950, y: 60, s: 1.1 },
+        { x: 2500, y: 75, s: 1 },
+        { x: 3000, y: 55, s: 1.1 }
+    ];
+
+    updateHUD();
+}
+
+/**
+ * PENGURUSAN UI & PAPARAN
+ */
+function showToast(text, colorClass = "bg-slate-900/85") {
+    const toast = document.getElementById('toast-msg');
+    toast.textContent = text;
+    toast.className = `absolute top-4 left-1/2 transform -translate-x-1/2 ${colorClass} text-white px-5 py-2 rounded-full font-bold text-sm shadow-lg transition-opacity duration-300 pointer-events-none`;
+    toast.classList.remove('hidden');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => {
+        toast.classList.add('hidden');
+    }, 2000);
+}
+
+function updateHUD() {
+    document.getElementById('hud-score').textContent = score;
+    document.getElementById('hud-quiz').textContent = `${quizzesAnswered}/5`;
+    document.getElementById('hud-lives').textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives));
+}
+
+// Mula Permainan dari Skrin Pendaftaran
+document.getElementById('start-btn').addEventListener('click', () => {
+    const nameInput = document.getElementById('student-name').value.trim();
+    const classInput = document.getElementById('student-class').value.trim();
+    const errorMsg = document.getElementById('error-msg');
+
+    if (!nameInput || !classInput) {
+        errorMsg.classList.remove('hidden');
+        return;
+    }
+
+    errorMsg.classList.add('hidden');
+    studentName = nameInput;
+    studentClass = classInput;
+
+    document.getElementById('hud-name').textContent = studentName;
+    document.getElementById('hud-class').textContent = studentClass;
+
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('game-wrapper').classList.remove('hidden');
+    document.getElementById('game-wrapper').classList.add('flex');
+
+    initAudio();
+    resizeCanvas();
+    initLevel();
+    gameState = "PLAYING";
+    gameLoop();
+});
+
+// Butang Main Semula
+document.getElementById('restart-btn').addEventListener('click', () => {
+    document.getElementById('end-screen').classList.add('hidden');
+    document.getElementById('game-wrapper').classList.remove('hidden');
+    document.getElementById('game-wrapper').classList.add('flex');
+    resizeCanvas();
+    initLevel();
+    gameState = "PLAYING";
+    gameLoop();
+});
+
+/**
+ * PENGURUSAN GOOGLE SHEETS & PAPAN PENDAHULU (LEADERBOARD)
+ */
+async function submitScoreToGoogleSheet(name, studentClass, quizCount, finalScore) {
+    const saveStatus = document.getElementById('save-status');
+    saveStatus.textContent = "⏳ Menyimpan skor ke Papan Pendahulu...";
+    saveStatus.className = "text-xs font-bold text-blue-600 mb-3";
+
+    // Simpan salinan sandaran dalam peranti (LocalStorage)
+    let localScores = JSON.parse(localStorage.getItem('abm_kh_scores') || '[]');
+    localScores.push({ nama: name, kelas: studentClass, kuiz: `${quizCount}/5`, skor: finalScore, tarikh: new Date().toLocaleDateString('ms-MY') });
+    localScores.sort((a, b) => b.skor - a.skor);
+    localStorage.setItem('abm_kh_scores', JSON.stringify(localScores.slice(0, 20)));
+
+    if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("MASUKKAN_URL")) {
+        saveStatus.textContent = "ℹ️ Disimpan secara tempatan (URL Google Sheet belum ditetapkan).";
+        saveStatus.className = "text-xs font-bold text-amber-600 mb-3";
+        return;
+    }
+
+    try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nama: name,
+                kelas: studentClass,
+                kuiz: `${quizCount}/5`,
+                skor: finalScore
+            })
+        });
+        saveStatus.textContent = "✅ Skor berjaya direkodkan ke Google Sheets!";
+        saveStatus.className = "text-xs font-bold text-emerald-600 mb-3";
+    } catch (err) {
+        saveStatus.textContent = "⚠️ Ralat rangkaian. Rekod disimpan dalam peranti ini.";
+        saveStatus.className = "text-xs font-bold text-red-500 mb-3";
+    }
+}
+
+async function fetchLeaderboard() {
+    const lbStatus = document.getElementById('lb-status');
+    const lbContainer = document.getElementById('lb-list-container');
+    
+    lbStatus.classList.remove('hidden');
+    lbStatus.textContent = "⏳ Memuatkan rekod markah...";
+    lbContainer.classList.add('hidden');
+    lbContainer.innerHTML = "";
+
+    let records = [];
+
+    if (GOOGLE_SCRIPT_URL && !GOOGLE_SCRIPT_URL.includes("MASUKKAN_URL")) {
+        try {
+            const res = await fetch(GOOGLE_SCRIPT_URL);
+            const data = await res.json();
+            if (Array.isArray(data)) {
+                records = data;
+            }
+        } catch (e) {
+            records = JSON.parse(localStorage.getItem('abm_kh_scores') || '[]');
+        }
+    } else {
+        records = JSON.parse(localStorage.getItem('abm_kh_scores') || '[]');
+    }
+
+    if (records.length === 0) {
+        lbStatus.textContent = "Belum ada rekod permainan. Jadilah murid pertama bermain!";
+        return;
+    }
+
+    // Susun dari markah tertinggi ke terendah & ambil 10 terbaik
+    records.sort((a, b) => Number(b.skor) - Number(a.skor));
+    const top10 = records.slice(0, 10);
+
+    lbStatus.classList.add('hidden');
+    lbContainer.classList.remove('hidden');
+
+    top10.forEach((item, index) => {
+        const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `#${index + 1}`;
+        const bgStyle = index === 0 ? "bg-amber-50 border-amber-300" : "bg-slate-50 border-slate-200";
+        
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between p-3 rounded-xl border ${bgStyle}`;
+        row.innerHTML = `
+            <div class="flex items-center space-x-3 overflow-hidden">
+                <span class="font-black text-base w-7 text-center">${medal}</span>
+                <div class="truncate">
+                    <div class="font-extrabold text-slate-800 text-sm truncate">${item.nama}</div>
+                    <div class="text-xs text-slate-500 font-semibold">${item.kelas} • Kuiz: ${item.kuiz || '-'}</div>
+                </div>
+            </div>
+            <div class="bg-emerald-100 text-emerald-800 font-black px-3 py-1 rounded-lg text-sm ml-2 whitespace-nowrap">
+                ${item.skor} m
+            </div>
+        `;
+        lbContainer.appendChild(row);
+    });
+}
+
+// Butang Buka/Tutup Modal Leaderboard
+document.getElementById('view-lb-btn').addEventListener('click', () => {
+    document.getElementById('leaderboard-modal').classList.remove('hidden');
+    fetchLeaderboard();
+});
+document.getElementById('end-lb-btn').addEventListener('click', () => {
+    document.getElementById('leaderboard-modal').classList.remove('hidden');
+    fetchLeaderboard();
+});
+document.getElementById('close-lb-btn').addEventListener('click', () => {
+    document.getElementById('leaderboard-modal').classList.add('hidden');
+});
+document.getElementById('refresh-lb-btn').addEventListener('click', fetchLeaderboard);
+
+// Pengurusan Modal Tetapan URL Cikgu (Ikon ⚙️)
+const settingsModal = document.getElementById('settings-modal');
+const urlInput = document.getElementById('script-url-input');
+const settingsFeedback = document.getElementById('settings-feedback');
+
+document.getElementById('open-settings-btn').addEventListener('click', () => {
+    urlInput.value = GOOGLE_SCRIPT_URL.includes("MASUKKAN_URL") ? "" : GOOGLE_SCRIPT_URL;
+    settingsFeedback.classList.add('hidden');
+    settingsModal.classList.remove('hidden');
+});
+
+document.getElementById('close-settings-btn').addEventListener('click', () => {
+    settingsModal.classList.add('hidden');
+});
+
+document.getElementById('save-settings-btn').addEventListener('click', () => {
+    const newUrl = urlInput.value.trim();
+    if (newUrl) {
+        GOOGLE_SCRIPT_URL = newUrl;
+        localStorage.setItem('abm_kh_script_url', newUrl);
+        settingsFeedback.textContent = "✅ URL Google Sheets berjaya disimpan!";
+        settingsFeedback.classList.remove('hidden');
+        setTimeout(() => settingsModal.classList.add('hidden'), 1000);
+    }
+});
+
+document.getElementById('reset-settings-btn').addEventListener('click', () => {
+    localStorage.removeItem('abm_kh_script_url');
+    GOOGLE_SCRIPT_URL = DEFAULT_SCRIPT_URL;
+    urlInput.value = "";
+    settingsFeedback.textContent = "ℹ️ Tetapan dikembalikan kepada asal.";
+    settingsFeedback.classList.remove('hidden');
+});
+
+/**
+ * PAPARAN MODAL SOALAN KUIZ
+ */
+function triggerQuiz(box) {
+    gameState = "QUIZ";
+    keys.left = false;
+    keys.right = false;
+    keys.up = false;
+
+    const qData = quizBank[box.quizIndex];
+    const modal = document.getElementById('quiz-modal');
+    const qText = document.getElementById('quiz-question');
+    const optionsDiv = document.getElementById('quiz-options');
+    const feedback = document.getElementById('quiz-feedback');
+
+    qText.textContent = `Soalan ${box.quizIndex + 1}: ${qData.q}`;
+    optionsDiv.innerHTML = "";
+    feedback.classList.add('hidden');
+
+    qData.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = "w-full text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-blue-50 font-bold text-slate-700 text-sm sm:text-base transition-all cursor-pointer";
+        btn.textContent = `${['A', 'B', 'C'][idx]}. ${optText}`;
+        
+        btn.onclick = () => {
+            // Nyahaktifkan semua butang selepas dipilih
+            const allBtns = optionsDiv.querySelectorAll('button');
+            allBtns.forEach(b => b.disabled = true);
+
+            if (idx === qData.answer) {
+                btn.classList.remove('border-slate-200', 'hover:bg-blue-50');
+                btn.classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-900');
+                feedback.textContent = "🎉 Tepat sekali! Anda mendapat +20 markah!";
+                feedback.className = "mt-4 p-3 rounded-xl font-bold text-sm text-center bg-emerald-100 text-emerald-800";
+                score += 20;
+                quizzesAnswered++;
+                playSound('quiz');
+            } else {
+                btn.classList.remove('border-slate-200', 'hover:bg-blue-50');
+                btn.classList.add('bg-red-100', 'border-red-500', 'text-red-900');
+                // Tunjukkan jawapan sebenar
+                allBtns[qData.answer].classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-900');
+                feedback.textContent = "❌ Kurang tepat. Teruskan usaha!";
+                feedback.className = "mt-4 p-3 rounded-xl font-bold text-sm text-center bg-red-100 text-red-800";
+                playSound('hurt');
+            }
+
+            feedback.classList.remove('hidden');
+            updateHUD();
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                gameState = "PLAYING";
+            }, 1600);
+        };
+
+        optionsDiv.appendChild(btn);
+    });
+
+    modal.classList.remove('hidden');
+}
+
+/**
+ * PAPARAN SKRIN TAMAT (SKOR MURID)
+ */
+function endGame(isWin) {
+    gameState = isWin ? "WIN" : "GAMEOVER";
+    cancelAnimationFrame(animationFrameId);
+
+    document.getElementById('game-wrapper').classList.add('hidden');
+    document.getElementById('game-wrapper').classList.remove('flex');
+    const endScreen = document.getElementById('end-screen');
+    endScreen.classList.remove('hidden');
+
+    if (isWin) {
+        playSound('win');
+        // Bonus nyawa berbaki
+        const lifeBonus = lives * 10;
+        score += lifeBonus;
+        document.getElementById('end-badge').textContent = "🏆";
+        document.getElementById('end-title').textContent = "TAHNIAH, BERJAYA!";
+        document.getElementById('end-title').className = "text-2xl sm:text-3xl font-bold text-emerald-600 mb-1";
+        document.getElementById('end-subtitle').textContent = `Anda menamatkan pengembaraan Kenikmatan Hidup! (Bonus Nyawa: +${lifeBonus})`;
+    } else {
+        playSound('hurt');
+        document.getElementById('end-badge').textContent = "💪";
+        document.getElementById('end-title').textContent = "CUBA LAGI!";
+        document.getElementById('end-title').className = "text-2xl sm:text-3xl font-bold text-amber-600 mb-1";
+        document.getElementById('end-subtitle').textContent = "Jangan berputus asa, amalkan gaya hidup sihat dan cuba lagi.";
+    }
+
+    document.getElementById('final-name').textContent = studentName;
+    document.getElementById('final-class').textContent = studentClass;
+    document.getElementById('final-quiz').textContent = `${quizzesAnswered} / 5 Soalan`;
+    document.getElementById('final-score').textContent = `${score} Markah`;
+
+    // Hantar markah murid ke Google Sheets
+    submitScoreToGoogleSheet(studentName, studentClass, quizzesAnswered, score);
+}
+
+/**
+ * LOGIK PERGERAKAN & PERLANGGARAN
+ */
+function checkAABB(a, b) {
+    return a.x < b.x + b.w &&
+           a.x + a.w > b.x &&
+           a.y < b.y + b.h &&
+           a.y + a.h > b.y;
+}
+
+function updatePhysics() {
+    if (gameState !== "PLAYING") return;
+
+    // Pergerakan mendatar
+    if (keys.left) {
+        player.vx = -player.speed;
+        player.facingRight = false;
+    } else if (keys.right) {
+        player.vx = player.speed;
+        player.facingRight = true;
+    } else {
+        player.vx *= 0.78;
+        if (Math.abs(player.vx) < 0.2) player.vx = 0;
+    }
+
+    // Lompatan
+    if (keys.up && player.grounded) {
+        player.vy = player.jumpPower;
+        player.grounded = false;
+        playSound('jump');
+    }
+
+    // Graviti
+    player.vy += GRAVITY;
+    if (player.vy > 14) player.vy = 14;
+
+    // Kemas kini posisi X & perlanggaran mendatar
+    player.x += player.vx;
+    if (player.x < 0) player.x = 0;
+    if (player.x + player.w > WORLD_WIDTH) player.x = WORLD_WIDTH - player.w;
+
+    const allSolids = [...platforms, ...mysteryBoxes];
+    for (let solid of allSolids) {
+        if (checkAABB(player, solid)) {
+            if (player.vx > 0) player.x = solid.x - player.w;
+            else if (player.vx < 0) player.x = solid.x + solid.w;
+        }
+    }
+
+    // Kemas kini posisi Y & perlanggaran menegak
+    player.y += player.vy;
+    player.grounded = false;
+
+    for (let plat of platforms) {
+        if (checkAABB(player, plat)) {
+            if (player.vy > 0) {
+                player.y = plat.y - player.h;
+                player.vy = 0;
+                player.grounded = true;
+            } else if (player.vy < 0) {
+                player.y = plat.y + plat.h;
+                player.vy = 0;
+            }
+        }
+    }
+
+    // Perlanggaran dengan Kotak Misteri (Tanda Soal)
+    for (let box of mysteryBoxes) {
+        if (checkAABB(player, box)) {
+            if (player.vy > 0) {
+                player.y = box.y - player.h;
+                player.vy = 0;
+                player.grounded = true;
+            } else if (player.vy < 0) {
+                // Tanduk dari bawah!
+                player.y = box.y + box.h;
+                player.vy = 2;
+                if (!box.used) {
+                    box.used = true;
+                    triggerQuiz(box);
+                    return;
+                }
+            }
+        }
+    }
+
+    // Jatuh ke dalam gaung
+    if (player.y > WORLD_HEIGHT + 40) {
+        lives--;
+        updateHUD();
+        playSound('hurt');
+        if (lives <= 0) {
+            endGame(false);
+            return;
+        } else {
+            showToast("Awas jurang! Nyawa berkurang -1", "bg-red-600/90");
+            player.x = Math.max(50, player.x - 180);
+            player.y = 150;
+            player.vy = 0;
+            player.invincible = 60;
+        }
+    }
+
+    // Kutip Syiling Ilmu
+    for (let coin of coins) {
+        if (!coin.collected) {
+            const coinBox = { x: coin.x - 14, y: coin.y - 14, w: 28, h: 28 };
+            if (checkAABB(player, coinBox)) {
+                coin.collected = true;
+                score += 10;
+                updateHUD();
+                playSound('coin');
+                showToast("Syiling Ilmu! +10 Markah", "bg-amber-600/90");
+            }
+        }
+    }
+
+    // Pergerakan & Perlanggaran Musuh (Tabiat Buruk)
+    if (player.invincible > 0) player.invincible--;
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        let en = enemies[i];
+        en.x += en.vx;
+        if (en.x <= en.minX || en.x + en.w >= en.maxX) {
+            en.vx *= -1;
+        }
+
+        if (checkAABB(player, en)) {
+            // Jika pemain melompat di atas kepala musuh -> Hapuskan tabiat buruk!
+            if (player.vy > 0 && (player.y + player.h - player.vy) <= en.y + 12) {
+                enemies.splice(i, 1);
+                player.vy = -10;
+                score += 15;
+                updateHUD();
+                playSound('coin');
+                showToast("Tabiat buruk berjaya ditewaskan! +15", "bg-emerald-600/90");
+            } else if (player.invincible === 0) {
+                lives--;
+                updateHUD();
+                playSound('hurt');
+                if (lives <= 0) {
+                    endGame(false);
+                    return;
+                } else {
+                    player.invincible = 75;
+                    player.vy = -8;
+                    showToast("Elakkan tabiat tidak sihat! -1 Nyawa", "bg-red-600/90");
+                }
+            }
+        }
+    }
+
+    // Capai Bendera Tamat
+    if (checkAABB(player, goalFlag)) {
+        endGame(true);
+        return;
+    }
+
+    // Kamera mengikuti pemain
+    const viewWidth = (canvas.width / canvas.height) * WORLD_HEIGHT;
+    let targetCamX = player.x - viewWidth * 0.35;
+    cameraX = Math.max(0, Math.min(targetCamX, WORLD_WIDTH - viewWidth));
+}
+
+/**
+ * LUKISAN GRAFIK KANVAS
+ */
+function drawGame() {
+    const scale = canvas.height / WORLD_HEIGHT;
+    ctx.save();
+    ctx.scale(scale, scale);
+
+    const viewWidth = canvas.width / scale;
+
+    // 1. Latar Belakang Langit
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, WORLD_HEIGHT);
+    skyGrad.addColorStop(0, "#38bdf8");
+    skyGrad.addColorStop(1, "#bae6fd");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, viewWidth, WORLD_HEIGHT);
+
+    // Matahari Ceria
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.arc(viewWidth - 80, 70, 35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Awan (Paralaks perlahan)
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    for (let c of clouds) {
+        let cx = ((c.x - cameraX * 0.4) % (WORLD_WIDTH * 0.6));
+        if (cx < -100) cx += WORLD_WIDTH * 0.6;
+        ctx.beginPath();
+        ctx.arc(cx, c.y, 22 * c.s, 0, Math.PI * 2);
+        ctx.arc(cx + 20 * c.s, c.y - 8 * c.s, 26 * c.s, 0, Math.PI * 2);
+        ctx.arc(cx + 42 * c.s, c.y, 20 * c.s, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Bukit Latar Belakang
+    ctx.fillStyle = "#4ade80";
+    for (let i = 0; i < 8; i++) {
+        let hx = i * 500 - (cameraX * 0.5);
+        ctx.beginPath();
+        ctx.arc(hx + 150, 460, 180, Math.PI, 0);
+        ctx.fill();
+    }
+
+    // Terjemah kamera untuk objek dunia
+    ctx.translate(-cameraX, 0);
+
+    // 2. Lukis Platform
+    for (let plat of platforms) {
+        if (plat.type === 'ground') {
+            // Tanah coklat & rumput hijau di atas
+            ctx.fillStyle = "#92400e";
+            ctx.fillRect(plat.x, plat.y + 12, plat.w, plat.h - 12);
+            ctx.fillStyle = "#16a34a";
+            ctx.fillRect(plat.x, plat.y, plat.w, 14);
+        } else {
+            // Pelantar bata terapung
+            ctx.fillStyle = "#d97706";
+            ctx.beginPath();
+            ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 6);
+            ctx.fill();
+            ctx.strokeStyle = "#fef3c7";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(plat.x + 2, plat.y + 2, plat.w - 4, plat.h - 4);
+        }
+    }
+
+    // 3. Lukis Kotak Misteri (Kuiz)
+    for (let box of mysteryBoxes) {
+        ctx.fillStyle = box.used ? "#94a3b8" : "#f59e0b";
+        ctx.beginPath();
+        ctx.roundRect(box.x, box.y, box.w, box.h, 8);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = box.used ? "#475569" : "#fef08a";
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 22px Fredoka, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(box.used ? "✓" : "?", box.x + box.w / 2, box.y + box.h / 2 + 1);
+    }
+
+    // 4. Lukis Syiling Ilmu
+    const bounce = Math.sin(Date.now() / 200) * 4;
+    for (let coin of coins) {
+        if (!coin.collected) {
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath();
+            ctx.arc(coin.x, coin.y + bounce, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = "#ca8a04";
+            ctx.stroke();
+
+            ctx.fillStyle = "#854d0e";
+            ctx.font = "bold 12px Nunito, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("★", coin.x, coin.y + bounce + 1);
+        }
+    }
+
+    // 5. Lukis Musuh (Tabiat Tidak Sihat)
+    for (let en of enemies) {
+        ctx.font = "30px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(en.label, en.x + en.w / 2, en.y + en.h / 2);
+    }
+
+    // 6. Lukis Bendera Tamat
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(goalFlag.x, goalFlag.y, 8, goalFlag.h);
+    // Puncak bulat emas
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(goalFlag.x + 4, goalFlag.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+    // Kain bendera hijau
+    ctx.fillStyle = "#10b981";
+    ctx.beginPath();
+    ctx.moveTo(goalFlag.x + 8, goalFlag.y + 10);
+    ctx.lineTo(goalFlag.x + 85, goalFlag.y + 35);
+    ctx.lineTo(goalFlag.x + 8, goalFlag.y + 60);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 12px Fredoka, sans-serif";
+    ctx.fillText("TAMAT", goalFlag.x + 38, goalFlag.y + 36);
+
+    // 7. Lukis Watak Murid (Karakter Utama)
+    if (player.invincible % 6 < 3) {
+        // Badan (Baju sekolah / sukan ceria)
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath();
+        ctx.roundRect(player.x + 4, player.y + 18, player.w - 8, 20, 6);
+        ctx.fill();
+
+        // Seluar & Kaki
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(player.x + 8, player.y + 36, 7, 10);
+        ctx.fillRect(player.x + player.w - 15, player.y + 36, 7, 10);
+
+        // Kepala
+        ctx.fillStyle = "#fed7aa";
+        ctx.beginPath();
+        ctx.arc(player.x + player.w / 2, player.y + 12, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Topi Merah Ceria
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(player.x + player.w / 2, player.y + 9, 12, Math.PI, 0);
+        ctx.fill();
+        // Visor topi mengikut arah
+        ctx.fillRect(player.facingRight ? player.x + 16 : player.x + 2, player.y + 6, 18, 4);
+
+        // Mata
+        ctx.fillStyle = "#0f172a";
+        const eyeX = player.facingRight ? player.x + 22 : player.x + 12;
+        ctx.beginPath();
+        ctx.arc(eyeX, player.y + 12, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
+/**
+ * GELUNG UTAMA PERMAINAN (GAME LOOP)
+ */
+function gameLoop() {
+    updatePhysics();
+    drawGame();
+    if (gameState === "PLAYING" || gameState === "QUIZ") {
+        animationFrameId = requestAnimationFrame(gameLoop);
+    }
+}
+
+/**
+ * RESPONSIF KANVAS & KAWALAN KEKUNCI / SENTUHAN
+ */
+function resizeCanvas() {
+    const container = document.getElementById('canvas-container');
+    if (container && container.clientWidth > 0) {
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+        if (gameState === "PLAYING" || gameState === "QUIZ") {
+            drawGame();
+        }
+    }
+}
+window.addEventListener('resize', resizeCanvas);
+
+// Kawalan Papan Kekunci
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') {
+        keys.up = true;
+        if (gameState === "PLAYING") e.preventDefault();
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.up = false;
+});
+
+// Kawalan Butang Sentuh & Tetikus (Mobile/Tablet Friendly)
+function bindButton(id, keyProp) {
+    const btn = document.getElementById(id);
+    const startAction = (e) => { e.preventDefault(); initAudio(); keys[keyProp] = true; };
+    const endAction = (e) => { e.preventDefault(); keys[keyProp] = false; };
+
+    btn.addEventListener('touchstart', startAction, { passive: false });
+    btn.addEventListener('touchend', endAction, { passive: false });
+    btn.addEventListener('mousedown', startAction);
+    btn.addEventListener('mouseup', endAction);
+    btn.addEventListener('mouseleave', endAction);
+}
+
+bindButton('btn-left', 'left');
+bindButton('btn-right', 'right');
+bindButton('btn-jump', 'up');
+
+window.onload = () => {
+    resizeCanvas();
+};
+</script>
+</body>
+</html>
